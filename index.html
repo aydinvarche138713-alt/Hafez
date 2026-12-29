@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>حافظ گیم | Hafez Game Pro</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; font-family: 'Vazirmatn', system-ui, sans-serif; }
+  body { height: 100vh; overflow: hidden; background: #040604; color: #fff; display: flex; justify-content: center; position: relative; }
+  .bg-scene { position: fixed; inset: 0; z-index: 0; background: linear-gradient(180deg, #030712 0%, #0f172a 45%, #1e1b4b 70%, #040604 100%); overflow: hidden; }
+  .stars { position: absolute; inset: 0; background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 80px 120px, #fde047, transparent), radial-gradient(1px 1px at 150px 60px, #fff, transparent); background-size: 300px 250px; opacity: 0.7; }
+  .glow-floor { position: absolute; bottom: 0; left: 0; right: 0; height: 35%; background: radial-gradient(ellipse at 50% 100%, rgba(250,204,21,0.22), transparent 70%); }
+  .app { width: 100%; max-width: 430px; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 10px 12px 12px; position: relative; z-index: 1; }
+  .header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .user-chip { display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.55); border: 1px solid rgba(250,204,21,0.45); padding: 4px 10px; border-radius: 14px; font-size: 12px; color: #facc15; backdrop-filter: blur(8px); font-weight: 800; }
+  .stat-box { display: flex; align-items: center; gap: 5px; background: rgba(0,0,0,0.65); border: 1px solid rgba(250,204,21,0.45); padding: 5px 10px; border-radius: 14px; backdrop-filter: blur(8px); }
+  .stat-box .val { font-size: 15px; font-weight: 900; color: #fff; }
+  .stat-box .ico { font-size: 15px; }
+  .plus-btn { width: 20px; height: 20px; border-radius: 50%; background: #facc15; color: #000; font-weight: 900; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .balance-wrap { text-align: center; margin-top: 4px; }
+  .balance-label { font-size: 10px; color: #aaa; letter-spacing: 2px; }
+  .balance { font-size: 44px; font-weight: 900; line-height: 1.05; background: linear-gradient(180deg, #fff 0%, #facc15 50%, #f59e0b 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 18px rgba(250,204,21,0.55)); transition: transform 0.1s; }
+  .balance.pop { transform: scale(1.1); }
+  .profit-row { display: flex; justify-content: center; gap: 10px; margin-top: 2px; font-size: 11px; color: #facc15; font-weight: 700; }
+  .energy-wrap { margin-top: 6px; padding: 0 4px; }
+  .energy-bar { width: 100%; height: 9px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; border: 1px solid rgba(250,204,21,0.35); }
+  .energy-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #facc15, #f59e0b, #fef08a); box-shadow: 0 0 12px #facc15; transition: width 0.15s; }
+  .energy-text { font-size: 10px; color: #ddd; margin-top: 3px; direction: ltr; text-align: center; }
+  .top-actions { display: flex; justify-content: space-between; margin-top: 8px; z-index: 3; }
+  .act-group { display: flex; gap: 6px; }
+  .act-btn { width: 52px; height: 54px; background: rgba(0,0,0,0.65); border: 1px solid rgba(250,204,21,0.45); border-radius: 12px; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 9px; font-weight: 700; cursor: pointer; backdrop-filter: blur(6px); }
+  .act-btn:active { transform: scale(0.92); }
+  .act-btn .ico { font-size: 18px; }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 0; }
+  .combo-badge { position: absolute; top: 4px; right: 4px; font-size: 14px; font-weight: 900; color: #facc15; text-shadow: 0 0 12px #facc15; opacity: 0; transform: scale(0.6); transition: all 0.2s; z-index: 5; }
+  .combo-badge.show { opacity: 1; transform: scale(1); }
+  .coin-wrap { position: relative; display: flex; align-items: center; justify-content: center; }
+  .coin-halo { position: absolute; width: 250px; height: 250px; border-radius: 50%; background: radial-gradient(circle, rgba(250,204,21,0.45), rgba(245,158,11,0.15) 45%, transparent 72%); animation: pulse 2.2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(0.92); opacity: 0.65; } 50% { transform: scale(1.12); opacity: 1; } }
+  .coin { width: 190px; height: 190px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff7c2 0%, #facc15 35%, #b45309 72%, #422006 100%); box-shadow: 0 0 70px rgba(250,204,21,0.7), 0 0 25px rgba(245,158,11,0.6), inset 0 -10px 24px rgba(0,0,0,0.6), inset 0 10px 24px rgba(255,255,255,0.45); display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; transition: transform 0.06s; border: 4px solid rgba(255,255,255,0.55); overflow: hidden; }
+  .coin:active { transform: scale(0.87); }
+  .coin svg { width: 80%; height: 80%; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5)); z-index: 2; }
+  .coin::after { content: ''; position: absolute; inset: 12px; border-radius: 50%; border: 2px dashed rgba(255,255,255,0.45); animation: rotate 10s linear infinite; z-index: 1; }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  .coin.shake { animation: shake 0.28s; }
+  @keyframes shake { 0%,100% { transform: translate(0,0); } 25% { transform: translate(-4px, 3px); } 50% { transform: translate(4px, -3px); } 75% { transform: translate(-3px, -2px); } }
+  .floating { position: fixed; font-size: 26px; font-weight: 900; color: #facc15; text-shadow: 0 0 12px #facc15, 0 0 4px #000; pointer-events: none; z-index: 50; animation: floatUp 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+  @keyframes floatUp { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-85px) scale(1.45); } }
+  .particle { position: fixed; width: 7px; height: 7px; border-radius: 50%; background: #facc15; pointer-events: none; z-index: 40; box-shadow: 0 0 10px #facc15; }
+  .bottom-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px; z-index: 3; }
+  .bot-card { background: rgba(0,0,0,0.72); border: 1px solid rgba(250,204,21,0.55); border-radius: 14px; padding: 6px 8px; color: #fff; display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 800; backdrop-filter: blur(6px); cursor: pointer; }
+  .center-tap-btn { flex: 1; max-width: 160px; background: rgba(0,0,0,0.82); border: 2px solid #facc15; border-radius: 16px; padding: 5px 8px; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 0 20px rgba(250,204,21,0.45); cursor: pointer; transition: transform 0.1s; }
+  .center-tap-btn:active { transform: scale(0.95); }
+  .mini-coin { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fef08a, #ca8a04 80%); display: flex; align-items: center; justify-content: center; font-size: 16px; border: 1px solid #fff7c2; }
+  .ct-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .ct-amount { font-size: 17px; font-weight: 900; color: #fff; }
+  .ct-label { font-size: 9px; color: #facc15; font-weight: 700; }
+  .switch { width: 32px; height: 18px; background: #333; border-radius: 12px; position: relative; transition: background 0.2s; }
+  .switch.on { background: #22c55e; }
+  .switch::after { content: ''; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; background: #fff; border-radius: 50%; transition: all 0.2s; }
+  .switch.on::after { right: 16px; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); z-index: 100; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay.show { display: flex; }
+  .modal { width: 100%; max-width: 430px; max-height: 80vh; background: linear-gradient(180deg, #131c2b, #070b12); border-radius: 22px 22px 0 0; padding: 18px 16px 22px; overflow-y: auto; border-top: 2px solid #facc15; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  .modal-title { font-size: 16px; font-weight: 900; color: #facc15; }
+  .close-btn { width: 28px; height: 28px; border-radius: 8px; border: none; background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; }
+  .upgrade-card, .task-item { background: rgba(255,255,255,0.05); border: 1px solid rgba(250,204,21,0.25); border-radius: 12px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .upgrade-title, .task-title { font-size: 13px; font-weight: 800; color: #fff; }
+  .upgrade-desc, .task-reward { font-size: 10px; color: #aaa; margin-top: 2px; }
+  .buy-btn, .task-status { padding: 8px 12px; border-radius: 10px; border: none; font-size: 11px; font-weight: 800; color: #000; background: linear-gradient(135deg, #facc15, #f59e0b); cursor: pointer; }
+  .buy-btn:disabled, .task-status.locked { background: #333; color: #777; cursor: not-allowed; }
+  .task-status.done { background: rgba(74,222,128,0.2); color: #4ade80; }
+  .toast { position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-20px); background: rgba(250,204,21,0.95); color: #000; padding: 8px 16px; border-radius: 12px; font-size: 12px; font-weight: 800; opacity: 0; transition: all 0.25s; pointer-events: none; z-index: 200; box-shadow: 0 0 20px rgba(250,204,21,0.6); }
+  .toast.show { opacity: 1; transfoعrm: translateX(-50%) translateY(0); }
+</style>
+</head>
+<!-- پایان تیکه ۱ -->
+<body>
+<div class="bg-scene">
+  <div class="stars"></div>
+  <div class="glow-floor"></div>
+  <svg style="position:absolute;bottom:18%;left:50%;transform:translateX(-50%);width:320px;height:320px;opacity:0.9;filter:drop-shadow(0 0 35px rgba(250,204,21,0.45));" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#38bdf8"/>
+        <stop offset="50%" stop-color="#1d4ed8"/>
+        <stop offset="100%" stop-color="#1e3a8a"/>
+      </linearGradient>
+      <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef3c7"/>
+        <stop offset="50%" stop-color="#d97706"/>
+        <stop offset="100%" stop-color="#78350f"/>
+      </linearGradient>
+    </defs>
+    <path d="M150 15 C205 35 230 75 230 110 L70 110 C70 75 95 35 150 15 Z" fill="url(#tile)" stroke="#fde047" stroke-width="2"/>
+    <line x1="150" y1="5" x2="150" y2="20" stroke="#fde047" stroke-width="3"/>
+    <circle cx="150" cy="6" r="4" fill="#fde047"/>
+    <rect x="55" y="110" width="190" height="16" fill="#b45309" stroke="#fde047" stroke-width="1.5"/>
+    <rect x="65" y="126" width="170" height="90" fill="url(#stone)" opacity="0.9"/>
+    <rect x="80" y="126" width="16" height="90" fill="#78350f"/>
+    <rect x="142" y="126" width="16" height="90" fill="#78350f"/>
+    <rect x="204" y="126" width="16" height="90" fill="#78350f"/>
+    <rect x="40" y="216" width="220" height="16" rx="4" fill="#451a03" stroke="#facc15" stroke-width="1.5"/>
+    <rect x="25" y="232" width="250" height="18" rx="4" fill="#291205" stroke="#b45309" stroke-width="1.5"/>
+  </svg>
+</div>
+
+<div class="app">
+  <div class="header">
+    <div class="user-chip">👤 حافظ گیم</div>
+    <div class="stat-box">
+      <span class="ico">🪙</span>
+      <span class="val" id="topBalance">25,420</span>
+      <div class="plus-btn" id="plusBtn">+</div>
+    </div>
+    <div class="stat-box">
+      <span class="ico">⚡</span>
+      <span class="val" id="energyText">750/750</span>
+    </div>
+  </div>
+
+  <div class="balance-wrap">
+    <div class="balance-label">موجودی شما</div>
+    <div class="balance" id="balance">25,420</div>
+    <div class="profit-row">
+      <span id="rate">+۱۰۰ / تپ</span>
+      <span id="profitPerHour">۰ / ساعت</span>
+    </div>
+  </div>
+
+  <div class="energy-wrap">
+    <div class="energy-bar"><div class="energy-fill" id="energyFill"></div></div>
+  </div>
+
+  <div class="top-actions">
+    <div class="act-group">
+      <div class="act-btn" id="tasksBtn"><span class="ico">🏆</span>تسک‌ها</div>
+      <div class="act-btn" id="dailyBtn"><span class="ico">🎁</span>روزانه</div>
+      <div class="act-btn" id="spinBtn"><span class="ico">⭐</span>گردونه</div>
+    </div>
+    <div class="act-group">
+      <div class="act-btn" id="inviteBtn"><span class="ico">👥</span>دعوت</div>
+      <div class="act-btn" id="settingsBtn"><span class="ico">⚙️</span>تنظیمات</div>
+    </div>
+  </div>
+
+  <div class="center">
+    <div class="combo-badge" id="comboBadge">🔥 کمبو ×2</div>
+    <div class="coin-wrap">
+      <div class="coin-halo"></div>
+      <div class="coin" id="coin">
+        <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="goldGrad" cx="35%" cy="30%" r="75%">
+              <stop offset="0%" stop-color="#fff7c2"/>
+              <stop offset="45%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#854d0e"/>
+            </radialGradient>
+          </defs>
+          <circle cx="100" cy="100" r="94" fill="url(#goldGrad)" stroke="#fef08a" stroke-width="4"/>
+          <circle cx="100" cy="100" r="78" fill="none" stroke="#713f12" stroke-width="2.5" stroke-dasharray="7 4"/>
+          <ellipse cx="100" cy="112" rx="38" ry="46" fill="#78350f" opacity="0.85"/>
+          <path d="M62 90 Q100 35 138 90 Q100 75 62 90 Z" fill="#fef3c7"/>
+          <path d="M74 90 Q100 65 126 90" fill="none" stroke="#d97706" stroke-width="4"/>
+          <circle cx="86" cy="108" r="4" fill="#fef08a"/>
+          <circle cx="114" cy="108" r="4" fill="#fef08a"/>
+          <path d="M100 112 L94 124 L106 124 Z" fill="#451a03"/>
+          <path d="M78 134 Q100 158 122 134 Q100 144 78 134 Z" fill="#fef3c7"/>
+          <path d="M45 110 Q55 140 72 155" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+          <path d="M155 110 Q145 140 128 155" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+          <text x="100" y="182" text-anchor="middle" font-size="20" font-weight="900" fill="#422006" font-family="Tahoma, sans-serif">حافظ</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="bot-card" id="boostBtn">📊 بوست 🚀 x2</div>
+    <div class="center-tap-btn" id="tapBtn">
+      <div class="mini-coin">👤</div>
+      <div class="ct-text">
+        <div class="ct-amount" id="tapAmount">+100</div>
+        <div class="ct-label">Tap to Earn</div>
+      </div>
+    </div>
+    <div class="bot-card" id="autoBtn">⚡ اتو تپ <div class="switch" id="autoSwitch"></div></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="upgradeModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">⚡ فروشگاه ارتقا</div><button class="close-btn" data-close="upgradeModal">✕</button></div>
+    <div id="upgradeList"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="tasksModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">🏆 تسک‌ها</div><button class="close-btn" data-close="tasksModal">✕</button></div>
+    <div id="tasksList"></div>
+  </div>
+</div>
+<div class="modal-overlay" id="inviteModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">👥 دعوت دوستان</div><button class="close-btn" data-close="inviteModal">✕</button></div>
+    <p style="font-size:12px;color:#aaa;">با هر دعوت ۵۰۰۰ سکه بگیر!</p>
+    <div style="background:#000;padding:8px;border-radius:10px;color:#facc15;font-size:11px;direction:ltr;margin:8px 0;word-break:break-all;" id="refLink">https://t.me/HafezGameBot</div>
+    <button class="buy-btn" style="width:100%;padding:10px;" id="simulateRef">🎁 شبیه‌سازی دعوت (+۵۰۰۰)</button>
+  </div>
+</div>
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">⚙️ تنظیمات</div><button class="close-btn" data-close="settingsModal">✕</button></div>
+    <button class="buy-btn" style="width:100%;padding:10px;" id="resetBtn">🔄 ریست کامل بازی</button>
+  </div>
+</div>
+<div class="modal-overlay" id="leaderModal">
+  <div class="modal">
+    <div class="modal-header"><div class="modal-title">🏆 لیدربورد</div><button class="close-btn" data-close="leaderModal">✕</button></div>
+    <div id="leaderList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<!-- پایان تیکه ۲ -->
+<script>
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  const defaults = {
+    balance: 25420, energy: 750, maxEnergy: 750,
+    tapPower: 100, combo: 0, lastTap: 0,
+    refCount: 0, refEarned: 0, totalTaps: 0,
+    autoTap: false, tasksDone: {}, boostUntil: 0, profitPerHour: 0
+  };
+  let state = { ...defaults };
+  try { const s = JSON.parse(localStorage.getItem('hafez_saadi_v1') || '{}'); state = { ...defaults, ...s }; } catch(e) {}
+
+  const $ = id => document.getElementById(id);
+  const fa = n => Math.floor(n).toLocaleString('en-US');
+
+  function save() { localStorage.setItem('hafez_saadi_v1', JSON.stringify(state)); }
+
+  function render() {
+    $('balance').textContent = fa(state.balance);
+    $('topBalance').textContent = fa(state.balance);
+    $('energyText').textContent = `${fa(state.energy)}/${fa(state.maxEnergy)}`;
+    $('energyFill').style.width = Math.min(100, (state.energy / state.maxEnergy) * 100) + '%';
+    $('tapAmount').textContent = '+' + fa(state.tapPower);
+    $('rate').textContent = `+${fa(state.tapPower)} / تپ`;
+    $('profitPerHour').textContent = `${fa(state.profitPerHour)} / ساعت`;
+    $('autoSwitch').classList.toggle('on', state.autoTap);
+  }
+
+  function showToast(msg) {
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 1400);
+  }
+
+  function createParticles(x, y) {
+    for (let i = 0; i < 4; i++) {
+      const p = document.createElement('div'); p.className = 'particle';
+      p.style.left = x + 'px'; p.style.top = y + 'px';
+      const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 50;
+      p.animate([
+        { transform: 'translate(0,0) scale(1)', opacity: 1 },
+        { transform: `translate(${Math.cos(a)*d}px, ${Math.sin(a)*d}px) scale(0)`, opacity: 0 }
+      ], { duration: 500 });
+      document.body.appendChild(p); setTimeout(() => p.remove(), 500);
+    }
+  }
+
+  function doTap(e) {
+    if (state.energy <= 0) { showToast('انرژی تموم شد! ⚡'); return; }
+    const now = Date.now();
+    if (now - state.lastTap < 800) state.combo = Math.min(50, state.combo + 1); else state.combo = 0;
+    state.lastTap = now;
+    const bonus = Math.floor(state.combo / 10) + 1;
+    const gain = state.tapPower * bonus * (Date.now() < state.boostUntil ? 2 : 1);
+
+    state.balance += gain;
+    state.energy -= 1;
+    state.totalTaps++;
+
+    if (state.combo >= 5) { $('comboBadge').classList.add('show'); $('comboBadge').textContent = `🔥 کمبو ×${bonus}`; } else { $('comboBadge').classList.remove('show'); }
+
+    const balEl = $('balance'); balEl.classList.remove('pop'); void balEl.offsetWidth; balEl.classList.add('pop');
+    const coinEl = $('coin'); coinEl.classList.remove('shake'); void coinEl.offsetWidth; coinEl.classList.add('shake');
+
+    const x = e?.clientX ?? window.innerWidth / 2;
+    const y = e?.clientY ?? window.innerHeight / 2;
+    const f = document.createElement('div'); f.className = 'floating';
+    f.textContent = '+' + fa(gain);
+    f.style.left = (x - 25) + 'px'; f.style.top = (y - 25) + 'px';
+    document.body.appendChild(f); setTimeout(() => f.remove(), 800);
+    createParticles(x, y);
+
+    if (tg?.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+    render(); save();
+  }
+
+  $('coin').addEventListener('pointerdown', doTap);
+  $('tapBtn').addEventListener('pointerdown', doTap);
+
+  function openModal(id) { $(id).classList.add('show'); }
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('show')));
+  document.querySelectorAll('.modal-overlay').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); }));
+
+  $('plusBtn').addEventListener('click', () => { renderUpgrades(); openModal('upgradeModal'); });
+  $('tasksBtn').addEventListener('click', () => { renderTasks(); openModal('tasksModal'); });
+  $('dailyBtn').addEventListener('click', () => { state.balance += 1000; showToast('🎁 +۱۰۰۰ سکه جایزه روزانه!'); render(); save(); });
+  $('spinBtn').addEventListener('click', () => {
+    const prizes = [100, 500, 1000, 5000, 25000];
+    const win = prizes[Math.floor(Math.random() * prizes.length)];
+    state.balance += win; showToast(`🎉 گردونه: +${fa(win)} سکه!`); render(); save();
+  });
+  $('inviteBtn').addEventListener('click', () => openModal('inviteModal'));
+  $('simulateRef').addEventListener('click', () => { state.balance += 5000; state.refCount++; state.refEarned += 5000; showToast('👥 دعوت موفق! +۵۰۰۰ سکه'); render(); save(); });
+  $('settingsBtn').addEventListener('click', () => openModal('settingsModal'));
+  $('resetBtn').addEventListener('click', () => { if (confirm('ریست شود؟')) { localStorage.clear(); location.reload(); } });
+  $('boostBtn').addEventListener('click', () => {
+    if (state.balance < 1000) { showToast('حداقل ۱۰۰۰ سکه لازمه'); return; }
+    state.balance -= 1000; state.boostUntil = Date.now() + 30000;
+    showToast('🚀 بوست x2 فعال شد (۳۰ ثانیه)'); render(); save();
+  });
+  $('autoBtn').addEventListener('click', () => { state.autoTap = !state.autoTap; showToast(state.autoTap ? '⚡ اتو تپ روشن شد' : 'اتو تپ خاموش شد'); render(); save(); });
+<!-- پایان تیکه ۳ - بخش اول -->
